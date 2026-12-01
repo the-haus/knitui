@@ -14813,6 +14813,15 @@
           "storybookId": "navigation-scroll-area--shadows"
         },
         {
+          "name": "ScrollbarInsets",
+          "description": "`scrollbarInsets` moves where the scrollbar track starts and stops — here the vertical bar begins below a 40 px sticky header and ends 24 px above the bottom. `scrollbarEdgeOffset` pulls it 6 px in from the right edge.",
+          "hasRender": true,
+          "args": {
+            "type": "always"
+          },
+          "storybookId": "navigation-scroll-area--scrollbar-insets"
+        },
+        {
           "name": "ScrollbarSizes",
           "description": "Thick scrollbar (16 px) vs. thin scrollbar (4 px) side by side.",
           "hasRender": true,

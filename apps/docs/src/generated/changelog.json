@@ -148,6 +148,27 @@
       "slug": "components",
       "releases": [
         {
+          "version": "1.4.0",
+          "changes": [
+            {
+              "kind": "minor",
+              "text": "ScrollArea: control where the scrollbars sit. - `scrollbarInsets` sets where each scrollbar track starts and stops (`top`/`bottom` for the vertical bar, `left`/`right` for the horizontal bar, or one number for every edge), e.g. to keep the bar below a sticky header. Only the scrollbar moves; the content and scroll range are unchanged. - `scrollbarEdgeOffset` moves each bar in from the edge it runs along (`y` = vertical bar from the right, `x` = horizontal bar from the bottom). The corner and the `offsetScrollbars` gutter follow."
+            },
+            {
+              "kind": "patch",
+              "text": "@knitui/core@1.4.0"
+            },
+            {
+              "kind": "patch",
+              "text": "@knitui/hooks@1.4.0"
+            },
+            {
+              "kind": "patch",
+              "text": "@knitui/icons@1.4.0"
+            }
+          ]
+        },
+        {
           "version": "1.3.1",
           "changes": [
             {
@@ -635,6 +656,15 @@
       "slug": "hooks",
       "releases": [
         {
+          "version": "1.4.0",
+          "changes": [
+            {
+              "kind": "patch",
+              "text": "@knitui/core@1.4.0"
+            }
+          ]
+        },
+        {
           "version": "1.3.1",
           "changes": [
             {
@@ -1041,6 +1071,15 @@
       "slug": "dates",
       "releases": [
         {
+          "version": "1.4.0",
+          "changes": [
+            {
+              "kind": "patch",
+              "text": "Updated dependencies[75aa131] - @knitui/components@1.4.0 - @knitui/core@1.4.0 - @knitui/hooks@1.4.0"
+            }
+          ]
+        },
+        {
           "version": "1.3.1",
           "changes": [
             {
@@ -1415,6 +1454,15 @@
       "name": "@knitui/carousel",
       "slug": "carousel",
       "releases": [
+        {
+          "version": "1.3.5",
+          "changes": [
+            {
+              "kind": "patch",
+              "text": "Updated dependencies[75aa131] - @knitui/components@1.4.0 - @knitui/core@1.4.0 - @knitui/hooks@1.4.0 - @knitui/icons@1.4.0"
+            }
+          ]
+        },
         {
           "version": "1.3.4",
           "changes": [
@@ -2027,6 +2075,15 @@
       "slug": "media",
       "releases": [
         {
+          "version": "2.0.4",
+          "changes": [
+            {
+              "kind": "patch",
+              "text": "Updated dependencies[75aa131] - @knitui/components@1.4.0 - @knitui/core@1.4.0 - @knitui/hooks@1.4.0 - @knitui/icons@1.4.0"
+            }
+          ]
+        },
+        {
           "version": "2.0.3",
           "changes": [
             {
@@ -2498,6 +2555,15 @@
       "slug": "graphics",
       "releases": [
         {
+          "version": "1.4.0",
+          "changes": [
+            {
+              "kind": "patch",
+              "text": "Updated dependencies[75aa131] - @knitui/components@1.4.0 - @knitui/core@1.4.0"
+            }
+          ]
+        },
+        {
           "version": "1.3.1",
           "changes": [
             {
@@ -2868,6 +2934,15 @@
       "name": "@knitui/sheet",
       "slug": "sheet",
       "releases": [
+        {
+          "version": "1.3.2",
+          "changes": [
+            {
+              "kind": "patch",
+              "text": "Updated dependencies[75aa131] - @knitui/components@1.4.0 - @knitui/core@1.4.0 - @knitui/hooks@1.4.0 - @knitui/icons@1.4.0"
+            }
+          ]
+        },
         {
           "version": "1.3.1",
           "changes": [
@@ -3324,6 +3399,19 @@
       "slug": "mediaquery",
       "releases": [
         {
+          "version": "1.4.0",
+          "changes": [
+            {
+              "kind": "patch",
+              "text": "@knitui/core@1.4.0"
+            },
+            {
+              "kind": "patch",
+              "text": "@knitui/hooks@1.4.0"
+            }
+          ]
+        },
+        {
           "version": "1.3.1",
           "changes": [
             {
@@ -3650,6 +3738,15 @@
       "slug": "plugins",
       "releases": [
         {
+          "version": "1.1.3",
+          "changes": [
+            {
+              "kind": "patch",
+              "text": "@knitui/core@1.4.0"
+            }
+          ]
+        },
+        {
           "version": "1.1.2",
           "changes": [
             {
@@ -3962,6 +4059,20 @@
   ],
   "timeline": [
     {
+      "version": "2.0.4",
+      "entries": [
+        {
+          "package": "@knitui/media",
+          "changes": [
+            {
+              "kind": "patch",
+              "text": "Updated dependencies[75aa131] - @knitui/components@1.4.0 - @knitui/core@1.4.0 - @knitui/hooks@1.4.0 - @knitui/icons@1.4.0"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "2.0.3",
       "entries": [
         {
@@ -4050,6 +4161,86 @@
       ]
     },
     {
+      "version": "1.4.0",
+      "entries": [
+        {
+          "package": "@knitui/components",
+          "changes": [
+            {
+              "kind": "minor",
+              "text": "ScrollArea: control where the scrollbars sit. - `scrollbarInsets` sets where each scrollbar track starts and stops (`top`/`bottom` for the vertical bar, `left`/`right` for the horizontal bar, or one number for every edge), e.g. to keep the bar below a sticky header. Only the scrollbar moves; the content and scroll range are unchanged. - `scrollbarEdgeOffset` moves each bar in from the edge it runs along (`y` = vertical bar from the right, `x` = horizontal bar from the bottom). The corner and the `offsetScrollbars` gutter follow."
+            },
+            {
+              "kind": "patch",
+              "text": "@knitui/core@1.4.0"
+            },
+            {
+              "kind": "patch",
+              "text": "@knitui/hooks@1.4.0"
+            },
+            {
+              "kind": "patch",
+              "text": "@knitui/icons@1.4.0"
+            }
+          ]
+        },
+        {
+          "package": "@knitui/hooks",
+          "changes": [
+            {
+              "kind": "patch",
+              "text": "@knitui/core@1.4.0"
+            }
+          ]
+        },
+        {
+          "package": "@knitui/dates",
+          "changes": [
+            {
+              "kind": "patch",
+              "text": "Updated dependencies[75aa131] - @knitui/components@1.4.0 - @knitui/core@1.4.0 - @knitui/hooks@1.4.0"
+            }
+          ]
+        },
+        {
+          "package": "@knitui/graphics",
+          "changes": [
+            {
+              "kind": "patch",
+              "text": "Updated dependencies[75aa131] - @knitui/components@1.4.0 - @knitui/core@1.4.0"
+            }
+          ]
+        },
+        {
+          "package": "@knitui/mediaquery",
+          "changes": [
+            {
+              "kind": "patch",
+              "text": "@knitui/core@1.4.0"
+            },
+            {
+              "kind": "patch",
+              "text": "@knitui/hooks@1.4.0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.3.5",
+      "entries": [
+        {
+          "package": "@knitui/carousel",
+          "changes": [
+            {
+              "kind": "patch",
+              "text": "Updated dependencies[75aa131] - @knitui/components@1.4.0 - @knitui/core@1.4.0 - @knitui/hooks@1.4.0 - @knitui/icons@1.4.0"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.3.4",
       "entries": [
         {
@@ -4110,6 +4301,15 @@
             {
               "kind": "patch",
               "text": "One wheel step per gesture on web. A trackpad swipe keeps sending wheel events for a second or more of inertia, well past the cooldown, and each stretch of it over the threshold paged again: one swipe moved two or three pages. A gesture now ends on a pause, or when the deltas grow again after decaying (a second swipe made inside the first one's tail); a mouse wheel's notches still each step. A vertical carousel also leaves a mostly sideways scroll alone, so a horizontal carousel around it (a rail of vertical stacks) receives its swipes."
+            }
+          ]
+        },
+        {
+          "package": "@knitui/sheet",
+          "changes": [
+            {
+              "kind": "patch",
+              "text": "Updated dependencies[75aa131] - @knitui/components@1.4.0 - @knitui/core@1.4.0 - @knitui/hooks@1.4.0 - @knitui/icons@1.4.0"
             }
           ]
         }
@@ -4621,6 +4821,15 @@
             {
               "kind": "patch",
               "text": "Updated dependencies[b3248ba] - @knitui/components@1.2.2 - @knitui/core@1.2.2 - @knitui/icons@1.2.2 - @knitui/hooks@1.2.2"
+            }
+          ]
+        },
+        {
+          "package": "@knitui/plugins",
+          "changes": [
+            {
+              "kind": "patch",
+              "text": "@knitui/core@1.4.0"
             }
           ]
         }

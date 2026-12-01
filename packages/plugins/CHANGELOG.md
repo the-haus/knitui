@@ -1,5 +1,11 @@
 # @knitui/plugins
 
+## 1.1.3
+
+### Patch Changes
+
+- @knitui/core@1.4.0
+
 ## 1.1.2
 
 ### Patch Changes
