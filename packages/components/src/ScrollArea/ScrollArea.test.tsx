@@ -14,6 +14,8 @@ import {
   isNearBottom,
   keyToScrollDelta,
   pageScrollTarget,
+  resolveScrollbarEdgeOffset,
+  resolveScrollbarInsets,
   resolveShadowEdges,
 } from "./ScrollArea.shared";
 
@@ -237,6 +239,40 @@ describe("ScrollArea", () => {
 });
 
 describe("ScrollArea pure helpers", () => {
+  describe("resolveScrollbarEdgeOffset", () => {
+    it("defaults both bars to 0", () => {
+      expect(resolveScrollbarEdgeOffset(undefined)).toEqual({ x: 0, y: 0 });
+    });
+
+    it("applies a number to both bars", () => {
+      expect(resolveScrollbarEdgeOffset(4)).toEqual({ x: 4, y: 4 });
+    });
+
+    it("fills a missing bar with 0 and clamps negatives", () => {
+      expect(resolveScrollbarEdgeOffset({ y: 6 })).toEqual({ x: 0, y: 6 });
+      expect(resolveScrollbarEdgeOffset({ x: -2, y: 3 })).toEqual({ x: 0, y: 3 });
+    });
+  });
+
+  describe("resolveScrollbarInsets", () => {
+    it("defaults every edge to 0", () => {
+      expect(resolveScrollbarInsets(undefined)).toEqual({ top: 0, bottom: 0, left: 0, right: 0 });
+    });
+
+    it("applies a number to every edge", () => {
+      expect(resolveScrollbarInsets(8)).toEqual({ top: 8, bottom: 8, left: 8, right: 8 });
+    });
+
+    it("fills missing edges with 0 and clamps negatives", () => {
+      expect(resolveScrollbarInsets({ top: 56, right: -4 })).toEqual({
+        top: 56,
+        bottom: 0,
+        left: 0,
+        right: 0,
+      });
+    });
+  });
+
   const metrics = {
     viewportW: 100,
     viewportH: 100,

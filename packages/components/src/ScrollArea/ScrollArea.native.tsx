@@ -47,6 +47,8 @@ import {
   MIN_THUMB_SIZE,
   pageScrollTarget,
   resolveAxes,
+  resolveScrollbarEdgeOffset,
+  resolveScrollbarInsets,
   resolveShadowEdges,
   SCROLL_AREA_SLOTS,
   SCROLL_END_DELAY,
@@ -65,6 +67,8 @@ export type {
   ScrollAreaHandle,
   ScrollAreaScrollbars,
   ScrollAreaType,
+  ScrollbarEdgeOffset,
+  ScrollbarInsets,
   ScrollIntoViewOptions,
   ScrollPosition,
   ScrollToOptions,
@@ -278,6 +282,8 @@ const ScrollAreaComponent = React.forwardRef<ScrollAreaHandle, ScrollAreaProps>(
       scrollbarSize = DEFAULT_SCROLLBAR_SIZE,
       idleScrollbarSize = DEFAULT_IDLE_SCROLLBAR_SIZE,
       offsetScrollbars = false,
+      scrollbarInsets,
+      scrollbarEdgeOffset,
       scrollHideDelay = DEFAULT_HIDE_DELAY,
       onScrollPositionChange,
       scrollValueX,
@@ -667,8 +673,15 @@ const ScrollAreaComponent = React.forwardRef<ScrollAreaHandle, ScrollAreaProps>(
     const xScrollable = axes.x && size.contentW > size.viewportW + 1;
     const yScrollable = axes.y && size.contentH > size.viewportH + 1;
     const hasCorner = xScrollable && yScrollable;
-    const yTrack = size.viewportH - (hasCorner ? scrollbarSize : 0);
-    const xTrack = size.viewportW - (hasCorner ? scrollbarSize : 0);
+    // `scrollbarInsets` pulls each rail in from its start/end edges, shortening it.
+    // `scrollbarEdgeOffset` moves each rail in from the edge it hugs; when both
+    // bars show, the corner (and so the other rail's end) moves with it.
+    const insets = resolveScrollbarInsets(scrollbarInsets);
+    const edge = resolveScrollbarEdgeOffset(scrollbarEdgeOffset);
+    const yRailBottom = (hasCorner ? scrollbarSize + edge.x : 0) + insets.bottom;
+    const xRailRight = (hasCorner ? scrollbarSize + edge.y : 0) + insets.right;
+    const yTrack = Math.max(0, size.viewportH - insets.top - yRailBottom);
+    const xTrack = Math.max(0, size.viewportW - insets.left - xRailRight);
 
     // JS twin for thumb LENGTH only (drives the drag math + rail visibility). Length
     // is independent of the scroll offset, so a `0` offset is correct here; the
@@ -892,8 +905,8 @@ const ScrollAreaComponent = React.forwardRef<ScrollAreaHandle, ScrollAreaProps>(
 
     /* ---------------- viewport / content ---------------- */
 
-    const padRight = shouldOffsetAxis(offsetScrollbars, "y") ? scrollbarSize : 0;
-    const padBottom = shouldOffsetAxis(offsetScrollbars, "x") ? scrollbarSize : 0;
+    const padRight = shouldOffsetAxis(offsetScrollbars, "y") ? scrollbarSize + edge.y : 0;
+    const padBottom = shouldOffsetAxis(offsetScrollbars, "x") ? scrollbarSize + edge.x : 0;
 
     // A sheet/modal teleported from inside this area still has the ScrollView as
     // its React ancestor; while one is open, step back to `"handled"` so its
@@ -1030,9 +1043,9 @@ const ScrollAreaComponent = React.forwardRef<ScrollAreaHandle, ScrollAreaProps>(
             <ScrollAreaScrollbar
               ref={yMove.ref}
               {...yMove.rootProps}
-              top={0}
-              right={0}
-              bottom={hasCorner ? scrollbarSize : 0}
+              top={insets.top}
+              right={edge.y}
+              bottom={yRailBottom}
               width={scrollbarSize}
               opacity={showY ? 1 : 0}
               pointerEvents={showY ? "auto" : "none"}
@@ -1058,9 +1071,9 @@ const ScrollAreaComponent = React.forwardRef<ScrollAreaHandle, ScrollAreaProps>(
             <ScrollAreaScrollbar
               ref={xMove.ref}
               {...xMove.rootProps}
-              left={0}
-              right={hasCorner ? scrollbarSize : 0}
-              bottom={0}
+              left={insets.left}
+              right={xRailRight}
+              bottom={edge.x}
               height={scrollbarSize}
               opacity={showX ? 1 : 0}
               pointerEvents={showX ? "auto" : "none"}
@@ -1081,6 +1094,8 @@ const ScrollAreaComponent = React.forwardRef<ScrollAreaHandle, ScrollAreaProps>(
 
           {hasCorner && (
             <ScrollAreaCorner
+              right={edge.y}
+              bottom={edge.x}
               width={scrollbarSize}
               height={scrollbarSize}
               opacity={showX && showY ? 1 : 0}
