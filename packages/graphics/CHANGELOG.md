@@ -1,5 +1,13 @@
 # @knitui/graphics
 
+## 1.4.0
+
+### Patch Changes
+
+- Updated dependencies [75aa131]
+  - @knitui/components@1.4.0
+  - @knitui/core@1.4.0
+
 ## 1.3.1
 
 ### Patch Changes

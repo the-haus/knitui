@@ -1,5 +1,15 @@
 # @knitui/carousel
 
+## 1.3.5
+
+### Patch Changes
+
+- Updated dependencies [75aa131]
+  - @knitui/components@1.4.0
+  - @knitui/core@1.4.0
+  - @knitui/hooks@1.4.0
+  - @knitui/icons@1.4.0
+
 ## 1.3.4
 
 ### Patch Changes

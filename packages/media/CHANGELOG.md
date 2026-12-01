@@ -1,5 +1,15 @@
 # @knitui/media
 
+## 2.0.4
+
+### Patch Changes
+
+- Updated dependencies [75aa131]
+  - @knitui/components@1.4.0
+  - @knitui/core@1.4.0
+  - @knitui/hooks@1.4.0
+  - @knitui/icons@1.4.0
+
 ## 2.0.3
 
 ### Patch Changes

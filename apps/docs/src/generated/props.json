@@ -42454,6 +42454,24 @@
           "declaredIn": "packages/components/src/ScrollArea/ScrollArea.shared.ts"
         },
         {
+          "name": "scrollbarEdgeOffset",
+          "bucket": "own",
+          "type": "ScrollbarEdgeOffset | undefined",
+          "required": false,
+          "description": "Move each scrollbar in from the edge it sits against — `y` is the vertical bar's gap from the right edge, `x` the horizontal bar's gap from the bottom. A number applies to both. The corner and the `offsetScrollbars` gutter follow. Pairs with {@link scrollbarInsets} (which sets where a bar starts and stops along its own axis).",
+          "default": "0",
+          "declaredIn": "packages/components/src/ScrollArea/ScrollArea.shared.ts"
+        },
+        {
+          "name": "scrollbarInsets",
+          "bucket": "own",
+          "type": "ScrollbarInsets | undefined",
+          "required": false,
+          "description": "Inset the scrollbar tracks from the viewport edges, so the thumb starts and stops at a custom offset — e.g. `{ top: 56 }` keeps the vertical bar below a sticky header, `{ bottom: 80 }` clear of a floating footer. `top`/`bottom` apply to the vertical bar, `left`/`right` to the horizontal bar; a number insets every edge. Only the scrollbar moves — the content and scroll range are unchanged.",
+          "default": "0",
+          "declaredIn": "packages/components/src/ScrollArea/ScrollArea.shared.ts"
+        },
+        {
           "name": "scrollbarProps",
           "bucket": "own",
           "type": "Partial<GetFinalProps<RNTamaguiViewNonStyleProps, StackStyleBase, { shadow?: \"xs\" | \"sm\" | \"md\" | \"lg\" | \"xl\" | \"xxs\" | \"xxl\" | undefined; }>> | undefined",
@@ -42628,7 +42646,7 @@
       ],
       "counts": {
         "style": 803,
-        "own": 34,
+        "own": 36,
         "system": 4,
         "react": 2
       }

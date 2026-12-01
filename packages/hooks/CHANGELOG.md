@@ -1,5 +1,11 @@
 # @knitui/hooks
 
+## 1.4.0
+
+### Patch Changes
+
+- @knitui/core@1.4.0
+
 ## 1.3.1
 
 ### Patch Changes
