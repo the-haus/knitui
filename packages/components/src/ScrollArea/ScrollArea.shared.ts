@@ -49,6 +49,29 @@ export type ScrollAreaScrollbars = "x" | "y" | "xy" | false;
  */
 export type ScrollAreaType = "hover" | "auto" | "always" | "scroll" | "never";
 
+/**
+ * Per-edge inset (px) of the scrollbar tracks. `top`/`bottom` shorten the
+ * vertical bar (where its thumb starts / stops); `left`/`right` shorten the
+ * horizontal bar. A number applies to every edge.
+ */
+export type ScrollbarInsets =
+  number | Partial<{ top: number; bottom: number; left: number; right: number }>;
+
+/** Fully resolved {@link ScrollbarInsets}. */
+export interface ResolvedScrollbarInsets {
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+}
+
+/**
+ * Gap (px) between each scrollbar and the viewport edge it hugs. `y` moves the
+ * vertical bar in from the right edge, `x` lifts the horizontal bar off the
+ * bottom edge. A number applies to both.
+ */
+export type ScrollbarEdgeOffset = number | Partial<{ x: number; y: number }>;
+
 /** Single scroll axis. */
 export type ScrollAxis = "x" | "y";
 
@@ -144,6 +167,25 @@ export interface ScrollAreaOwnProps {
 
   /** Reserve space for the scrollbar so content does not sit under it. @default false */
   offsetScrollbars?: boolean | "x" | "y" | "present";
+
+  /**
+   * Inset the scrollbar tracks from the viewport edges, so the thumb starts and
+   * stops at a custom offset — e.g. `{ top: 56 }` keeps the vertical bar below a
+   * sticky header, `{ bottom: 80 }` clear of a floating footer. `top`/`bottom`
+   * apply to the vertical bar, `left`/`right` to the horizontal bar; a number
+   * insets every edge. Only the scrollbar moves — the content and scroll range
+   * are unchanged. @default 0
+   */
+  scrollbarInsets?: ScrollbarInsets;
+
+  /**
+   * Move each scrollbar in from the edge it sits against — `y` is the vertical
+   * bar's gap from the right edge, `x` the horizontal bar's gap from the bottom.
+   * A number applies to both. The corner and the `offsetScrollbars` gutter
+   * follow. Pairs with {@link scrollbarInsets} (which sets where a bar starts and
+   * stops along its own axis). @default 0
+   */
+  scrollbarEdgeOffset?: ScrollbarEdgeOffset;
 
   /** Delay before hiding scrollbars in `hover` / `scroll` modes, ms. @default 1000 */
   scrollHideDelay?: number;
@@ -359,6 +401,33 @@ export const shouldOffsetAxis = (
   if (!offsetScrollbars) return false;
   if (offsetScrollbars === true || offsetScrollbars === "present") return true;
   return offsetScrollbars === axis;
+};
+
+/** Resolve the `scrollbarInsets` prop to per-edge, non-negative px values. */
+export const resolveScrollbarInsets = (
+  insets: ScrollbarInsets | undefined,
+): ResolvedScrollbarInsets => {
+  if (typeof insets === "number") {
+    const v = Math.max(0, insets);
+    return { top: v, bottom: v, left: v, right: v };
+  }
+  return {
+    top: Math.max(0, insets?.top ?? 0),
+    bottom: Math.max(0, insets?.bottom ?? 0),
+    left: Math.max(0, insets?.left ?? 0),
+    right: Math.max(0, insets?.right ?? 0),
+  };
+};
+
+/** Resolve the `scrollbarEdgeOffset` prop to per-bar, non-negative px values. */
+export const resolveScrollbarEdgeOffset = (
+  offset: ScrollbarEdgeOffset | undefined,
+): { x: number; y: number } => {
+  if (typeof offset === "number") {
+    const v = Math.max(0, offset);
+    return { x: v, y: v };
+  }
+  return { x: Math.max(0, offset?.x ?? 0), y: Math.max(0, offset?.y ?? 0) };
 };
 
 /** Geometry of a single thumb along one axis. */

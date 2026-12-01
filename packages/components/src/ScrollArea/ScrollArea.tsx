@@ -27,6 +27,8 @@ import {
   keyToScrollDelta,
   pageScrollTarget,
   resolveAxes,
+  resolveScrollbarEdgeOffset,
+  resolveScrollbarInsets,
   resolveShadowEdges,
   SCROLL_AREA_SLOTS,
   SCROLL_END_DELAY,
@@ -45,6 +47,8 @@ export type {
   ScrollAreaHandle,
   ScrollAreaScrollbars,
   ScrollAreaType,
+  ScrollbarEdgeOffset,
+  ScrollbarInsets,
   ScrollIntoViewOptions,
   ScrollPosition,
   ScrollToOptions,
@@ -265,6 +269,8 @@ const ScrollAreaComponent = React.forwardRef<ScrollAreaHandle, ScrollAreaProps>(
       scrollbarSize = DEFAULT_SCROLLBAR_SIZE,
       idleScrollbarSize = DEFAULT_IDLE_SCROLLBAR_SIZE,
       offsetScrollbars = false,
+      scrollbarInsets,
+      scrollbarEdgeOffset,
       scrollHideDelay = DEFAULT_HIDE_DELAY,
       onScrollPositionChange,
       viewportRef,
@@ -624,8 +630,15 @@ const ScrollAreaComponent = React.forwardRef<ScrollAreaHandle, ScrollAreaProps>(
     const hasCorner = xScrollable && yScrollable;
 
     // The track runs the viewport length minus the corner the other bar occupies.
-    const yTrack = size.viewportH - (hasCorner ? scrollbarSize : 0);
-    const xTrack = size.viewportW - (hasCorner ? scrollbarSize : 0);
+    // `scrollbarInsets` pulls each rail in from its start/end edges, shortening it.
+    // `scrollbarEdgeOffset` moves each rail in from the edge it hugs; when both
+    // bars show, the corner (and so the other rail's end) moves with it.
+    const insets = resolveScrollbarInsets(scrollbarInsets);
+    const edge = resolveScrollbarEdgeOffset(scrollbarEdgeOffset);
+    const yRailBottom = (hasCorner ? scrollbarSize + edge.x : 0) + insets.bottom;
+    const xRailRight = (hasCorner ? scrollbarSize + edge.y : 0) + insets.right;
+    const yTrack = Math.max(0, size.viewportH - insets.top - yRailBottom);
+    const xTrack = Math.max(0, size.viewportW - insets.left - xRailRight);
     // Hand the live tracks to the imperative painter (reads them off the UI thread).
     geomRef.current = { yTrack, xTrack };
 
@@ -853,8 +866,8 @@ const ScrollAreaComponent = React.forwardRef<ScrollAreaHandle, ScrollAreaProps>(
       overflowX: axes.x ? "scroll" : "hidden",
       overflowY: axes.y ? "scroll" : "hidden",
       scrollbarWidth: "none",
-      paddingRight: shouldOffsetAxis(offsetScrollbars, "y") ? scrollbarSize : undefined,
-      paddingBottom: shouldOffsetAxis(offsetScrollbars, "x") ? scrollbarSize : undefined,
+      paddingRight: shouldOffsetAxis(offsetScrollbars, "y") ? scrollbarSize + edge.y : undefined,
+      paddingBottom: shouldOffsetAxis(offsetScrollbars, "x") ? scrollbarSize + edge.x : undefined,
     };
 
     // `onScroll`/`onKeyDown`/`tabIndex`/`role` are host-element props outside
@@ -940,9 +953,9 @@ const ScrollAreaComponent = React.forwardRef<ScrollAreaHandle, ScrollAreaProps>(
         {axes.y && (
           <ScrollAreaScrollbar
             ref={yMove.ref}
-            top={0}
-            right={0}
-            bottom={hasCorner ? scrollbarSize : 0}
+            top={insets.top}
+            right={edge.y}
+            bottom={yRailBottom}
             width={scrollbarSize}
             opacity={showY ? 1 : 0}
             pointerEvents={showY ? "auto" : "none"}
@@ -968,9 +981,9 @@ const ScrollAreaComponent = React.forwardRef<ScrollAreaHandle, ScrollAreaProps>(
         {axes.x && (
           <ScrollAreaScrollbar
             ref={xMove.ref}
-            left={0}
-            right={hasCorner ? scrollbarSize : 0}
-            bottom={0}
+            left={insets.left}
+            right={xRailRight}
+            bottom={edge.x}
             height={scrollbarSize}
             opacity={showX ? 1 : 0}
             pointerEvents={showX ? "auto" : "none"}
@@ -993,6 +1006,8 @@ const ScrollAreaComponent = React.forwardRef<ScrollAreaHandle, ScrollAreaProps>(
 
         {hasCorner && (
           <ScrollAreaCorner
+            right={edge.y}
+            bottom={edge.x}
             width={scrollbarSize}
             height={scrollbarSize}
             opacity={showX && showY ? 1 : 0}

@@ -169,6 +169,49 @@ export const Shadows: Story = {
   ),
 };
 
+/**
+ * `scrollbarInsets` moves where the scrollbar track starts and stops — here the
+ * vertical bar begins below a 40 px sticky header and ends 24 px above the bottom.
+ * `scrollbarEdgeOffset` pulls it 6 px in from the right edge.
+ */
+export const ScrollbarInsets: Story = {
+  args: {
+    type: "always",
+  },
+
+  render: (args) => (
+    <Box width={240} height={220} position="relative" borderWidth={1} borderColor="borderColor">
+      <ScrollArea
+        {...args}
+        scrollbars="y"
+        scrollbarInsets={{ top: 40, bottom: 24 }}
+        scrollbarEdgeOffset={6}
+        width="100%"
+        height="100%"
+      >
+        <Box height={40} />
+        {ITEMS.slice(0, 20).map((item) => (
+          <Text key={item} paddingVertical="xs" paddingHorizontal="sm">
+            {item}
+          </Text>
+        ))}
+      </ScrollArea>
+      <Box
+        position="absolute"
+        top={0}
+        left={0}
+        right={0}
+        height={40}
+        justifyContent="center"
+        paddingHorizontal="sm"
+        backgroundColor="color3"
+      >
+        <Text fontWeight="700">Sticky header</Text>
+      </Box>
+    </Box>
+  ),
+};
+
 /** Thick scrollbar (16 px) vs. thin scrollbar (4 px) side by side. */
 export const ScrollbarSizes: Story = {
   args: {
