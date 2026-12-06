@@ -468,7 +468,8 @@ function VideoRoot(props: VideoProps): React.ReactElement {
         {...accessor.get("root")}
       >
         {/* Poster placeholder (shown while this player is idle; the teleported
-            shared <video> covers it when this player is active). */}
+            shared <video> covers it when this player is active, on native from
+            the first frame of this player's source). */}
         {poster ? <VideoLayer backgroundColor="black" style={posterStyle} /> : null}
 
         {/* The shared VideoView teleports into this host while this player is

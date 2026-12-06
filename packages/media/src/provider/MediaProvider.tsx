@@ -15,6 +15,7 @@
 import * as React from "react";
 
 import { Box, Portal } from "@knitui/components";
+import { isWeb } from "@knitui/core";
 
 import type { ExpoAudioController } from "../audio/controller/expo-controller";
 import { AudioStatusBridge } from "../audio/session/AudioStatusBridge";
@@ -85,6 +86,14 @@ export function MediaProvider({
   const audioActiveId = useActiveId(engines.audio.session);
   const videoActiveId = useActiveId(engines.video.session);
 
+  // NATIVE: the parking box and both portals live as long as the provider, and an
+  // idle portal names no host. Unmounting a portal whose content is teleported
+  // into a player's frame crashes Fabric on iOS ("Attempt to unmount a view which
+  // is mounted inside a different view"), and that is what stopping the last
+  // player did. WEB: mounted only while a player is active, because the video
+  // surface reads `document` and must never render on the server.
+  const mountSurfaces = !isWeb || audioActiveId !== null || videoActiveId !== null;
+
   const videoSurface = videoActiveId
     ? (engines.video.session.getConfig(videoActiveId)?.surface as VideoSurfaceConfig | undefined)
     : undefined;
@@ -103,21 +112,29 @@ export function MediaProvider({
           or it hasn't mounted yet), teleport leaves the content in place, and in
           place used to mean the top of the app, drawn over whatever screen was in
           front. Parked here it stays mounted but out of sight until the host is
-          back. Mounted only while a player is active: an idle provider renders no
-          kit view, so it needs no theme. */}
-      {audioActiveId || videoActiveId ? (
-        <Box position="absolute" width={0} height={0} overflow="hidden" pointerEvents="none">
+          back. On web an idle provider renders none of this (see `mountSurfaces`).
+          `collapsable={false}`: the box is the surfaces' native parent, never
+          flattened away. */}
+      {mountSurfaces ? (
+        <Box
+          position="absolute"
+          width={0}
+          height={0}
+          overflow="hidden"
+          pointerEvents="none"
+          collapsable={false}
+        >
           {/* Audio has no element to teleport (expo-audio owns its own); the surface
           is an inert no-op, kept for symmetry with the video teleport. */}
-          {audioActiveId ? (
-            <Portal hostName={audioHostName(audioActiveId)}>
+          {audioActiveId || !isWeb ? (
+            <Portal hostName={audioActiveId ? audioHostName(audioActiveId) : undefined}>
               <AudioSurface controller={engines.audio.session.controller} />
             </Portal>
           ) : null}
 
           {/* The single shared <video> teleports into the active video player's frame. */}
-          {videoActiveId ? (
-            <Portal hostName={videoHostName(videoActiveId)}>
+          {videoActiveId || !isWeb ? (
+            <Portal hostName={videoActiveId ? videoHostName(videoActiveId) : undefined}>
               <VideoSurface
                 controller={engines.video.session.controller}
                 contentFit={videoSurface?.contentFit ?? "contain"}
