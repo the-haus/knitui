@@ -75,6 +75,12 @@ npm install @knitui/core @knitui/components \
 Add feature packages (`@knitui/dates`, `@knitui/carousel`, …) the same way. You
 never install a `@tamagui/*` package yourself.
 
+Some native peers need a pnpm patch in your app (MapLibre's iOS camera under
+pitch, React Native's dev prop-freeze, portal hosts under streaming SSR, …).
+Patches in this repo are not shipped with the packages; see
+[Third-party patches](docs/third-party-patches.md) for which ones you need and
+why.
+
 Then wrap your app **once** with `<Provider>` — it sets up theming and mounts the
 `GestureHandlerRootView`. Full walkthrough:
 [Installation](https://knitui.dev/docs/getting-started/installation) ·

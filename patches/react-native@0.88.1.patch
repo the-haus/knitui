@@ -1,3 +1,27 @@
+diff --git a/Libraries/Utilities/deepFreezeAndThrowOnMutationInDev.js b/Libraries/Utilities/deepFreezeAndThrowOnMutationInDev.js
+index 1005f39f56309f16e4f3e302643daa8c60287ff7..7038d030ea5e102b686c9a135ef4dff47fe5d331 100644
+--- a/Libraries/Utilities/deepFreezeAndThrowOnMutationInDev.js
++++ b/Libraries/Utilities/deepFreezeAndThrowOnMutationInDev.js
+@@ -30,6 +30,19 @@
+ function deepFreezeAndThrowOnMutationInDev<T extends {...} | Array<unknown>>(
+   object: T,
+ ): T {
++  // festimap patch: no-op this DEV-only defensive freeze. RN's Fabric
++  // completeWork deep-freezes native-view props in __DEV__ (still true on
++  // 0.88), which freezes the Reanimated style handle embedded in an animated
++  // `style` prop. Any offscreen/Suspense reconnect (freezeOnBlur, a revealed
++  // <Suspense>, a React Activity remount) then re-runs Reanimated's
++  // useAnimatedStyle mount effect, which mutates that now-frozen internal ref
++  // (`styleUpdaterContainer.current = fun`, still there in 4.7) and throws
++  // "…set the key `current` …on an object that is meant to be immutable". The
++  // freeze is a dev-only mutation assertion with no release-build effect, so
++  // disabling it only drops that assertion. Revert once Reanimated no longer
++  // mutates a frozen handle on reconnect.
++  return object;
++  // eslint-disable-next-line no-unreachable
+   if (__DEV__) {
+     if (
+       typeof object !== 'object' ||
 diff --git a/package.json b/package.json
 index 5bd2b7e16ec581cbb9b81e5cf537dc5c18d149a2..517afb0ccf37f8ace11d013c1f5bc7848c23da18 100644
 --- a/package.json

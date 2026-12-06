@@ -1,7 +1,7 @@
 import { createAnimations } from "@tamagui/animations-reanimated";
 import { useRef } from "react";
 
-import { keepNumericStyleKeys } from "./keep-numeric-style-keys";
+import { holdEmittedNumericKeys, keepNumericStyleKeys } from "./keep-numeric-style-keys";
 import { MOTION_PRESETS } from "./motion";
 
 /**
@@ -17,9 +17,19 @@ const driver = createAnimations(MOTION_PRESETS);
 
 export const animations: typeof driver = {
   ...driver,
+  // The driver clears a numeric key that drops out of a style to `null` on native, which
+  // aborts Android (see keep-numeric-style-keys.ts). Styles reach it two ways: the render
+  // (`style`) and, for a pure hover/press/focus change, the style emitter. Both are held,
+  // with one `seen` set.
   useAnimations(props) {
     const seen = useRef(new Set<string>());
     const style = keepNumericStyleKeys(props.style, seen.current);
-    return driver.useAnimations(style === props.style ? props : { ...props, style });
+    const emitter = props.useStyleEmitter;
+    if (style === props.style && !emitter) return driver.useAnimations(props);
+    return driver.useAnimations({
+      ...props,
+      style,
+      useStyleEmitter: emitter && holdEmittedNumericKeys(emitter, seen.current),
+    });
   },
 };

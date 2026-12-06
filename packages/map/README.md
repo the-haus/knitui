@@ -27,6 +27,13 @@ npm install @knitui/map maplibre-gl @maplibre/maplibre-gl-style-spec @types/geoj
 There is **no** `react-native-reanimated` peer — the package is a plain hybrid
 with no Tamagui or `react-native-web` dependency.
 
+> **iOS:** `@maplibre/maplibre-react-native` 11.5 needs a pnpm patch in your
+> app: its camera fits a stop's centre through the current, pitched camera, so
+> `flyTo`/`easeTo`/`setStop` with a centre and padding land off target on a
+> tilted map. Copy
+> [`patches/@maplibre__maplibre-react-native@11.5.0.patch`](https://github.com/the-haus/knitui/blob/main/patches/@maplibre__maplibre-react-native@11.5.0.patch);
+> the reasons are in [Third-party patches](https://github.com/the-haus/knitui/blob/main/docs/third-party-patches.md).
+
 ## Usage
 
 ```tsx

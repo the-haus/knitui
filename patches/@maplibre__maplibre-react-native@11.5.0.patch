@@ -1,5 +1,5 @@
 diff --git a/ios/components/annotations/callout/MLRNCalloutComponentView.mm b/ios/components/annotations/callout/MLRNCalloutComponentView.mm
-index 1fb1bde..6d5f63b 100644
+index 1fb1bde5a62fa10e9e14ea751f04ef59c5591c65..6d5f63be9fdb91acdaebf5996512480ee7e4938a 100644
 --- a/ios/components/annotations/callout/MLRNCalloutComponentView.mm
 +++ b/ios/components/annotations/callout/MLRNCalloutComponentView.mm
 @@ -5,7 +5,7 @@
@@ -12,7 +12,7 @@ index 1fb1bde..6d5f63b 100644
  #import <React/RCTConversions.h>
  #import "MLRNCallout.h"
 diff --git a/ios/components/annotations/point-annotation/MLRNPointAnnotationComponentView.mm b/ios/components/annotations/point-annotation/MLRNPointAnnotationComponentView.mm
-index 9ebd2ba..7948e86 100644
+index 9ebd2ba1b24f4b5594382cc9f5e52a3062c10b63..7948e861d42093a09639099c6cb36edb086ce3c8 100644
 --- a/ios/components/annotations/point-annotation/MLRNPointAnnotationComponentView.mm
 +++ b/ios/components/annotations/point-annotation/MLRNPointAnnotationComponentView.mm
 @@ -5,7 +5,7 @@
@@ -24,8 +24,31 @@ index 9ebd2ba..7948e86 100644
  
  #import <React/RCTConversions.h>
  #import <React/UIView+React.h>
+diff --git a/ios/components/camera/CameraUpdateItem.m b/ios/components/camera/CameraUpdateItem.m
+index 97ffd4941da8e0805e8cbfc2ad2be5fba26e7a8f..23e9e76d71efa62234a9b406320c340d7fbac5e3 100644
+--- a/ios/components/camera/CameraUpdateItem.m
++++ b/ios/components/camera/CameraUpdateItem.m
+@@ -74,11 +74,13 @@ - (MLRNCameraWithPadding *)_makeCamera:(MLRNMapView *)mapView {
+   bool hasSetAltitude = false;
+ 
+   if ([self _isCenterValid:_cameraStop.center]) {
+-    MLNCoordinateBounds boundsFromCoord = {.sw = _cameraStop.center, .ne = _cameraStop.center};
+-    MLNMapCamera *boundsCamera = [mapView camera:nextCamera
+-                         fittingCoordinateBounds:boundsFromCoord
+-                                     edgePadding:padding];
+-    nextCamera.centerCoordinate = boundsCamera.centerCoordinate;
++    // festimap patch: the centre is the stop's own. `setCamera:…edgePadding:`
++    // and `flyToCamera:edgePadding:` already put it at the padded centre;
++    // fitting it first through the CURRENT camera broke under a pitch: a
++    // point kilometres off a tilted view came back as roughly the view's own
++    // centre, so the camera only shifted by the padding ("the map moves down"
++    // instead of going to the next place; iOS, 2026-11-09).
++    nextCamera.centerCoordinate = _cameraStop.center;
+   } else if ([self _areBoundsValid:_cameraStop.bounds]) {
+     MLNMapCamera *boundsCamera = [mapView camera:nextCamera
+                          fittingCoordinateBounds:_cameraStop.bounds
 diff --git a/ios/components/camera/MLRNCameraComponentView.mm b/ios/components/camera/MLRNCameraComponentView.mm
-index cd7c016..77a9f0d 100644
+index cd7c0164912ae87a73312901a54d46aaec9f39b2..77a9f0d9cb7119d9d7e004cdc9a5f181b4105d00 100644
 --- a/ios/components/camera/MLRNCameraComponentView.mm
 +++ b/ios/components/camera/MLRNCameraComponentView.mm
 @@ -5,7 +5,7 @@
@@ -38,7 +61,7 @@ index cd7c016..77a9f0d 100644
  #import <React/RCTConversions.h>
  #import "MLRNCamera.h"
 diff --git a/ios/components/images/MLRNImagesComponentView.mm b/ios/components/images/MLRNImagesComponentView.mm
-index acff651..dc7d248 100644
+index acff6512f3671d3ce5ac18008ab6ec7cdfabe6d6..dc7d248ed82321c413b5d178ed4825189955e5aa 100644
 --- a/ios/components/images/MLRNImagesComponentView.mm
 +++ b/ios/components/images/MLRNImagesComponentView.mm
 @@ -5,7 +5,7 @@
@@ -51,7 +74,7 @@ index acff651..dc7d248 100644
  #import <React/RCTConversions.h>
  #import "MLRNFollyConvert.h"
 diff --git a/ios/components/layer/MLRNLayerComponentView.mm b/ios/components/layer/MLRNLayerComponentView.mm
-index 3518309..6f2769a 100644
+index 35183092ecaa7191cc8fd66f43ecb5612cf1bfcc..6f2769af5d56b91204e4b86ba960945f790070cd 100644
 --- a/ios/components/layer/MLRNLayerComponentView.mm
 +++ b/ios/components/layer/MLRNLayerComponentView.mm
 @@ -5,7 +5,7 @@
@@ -64,7 +87,7 @@ index 3518309..6f2769a 100644
  #import <MapLibre/MapLibre.h>
  #import <React/RCTConversions.h>
 diff --git a/ios/components/map-view/MLRNMapViewComponentView.mm b/ios/components/map-view/MLRNMapViewComponentView.mm
-index f354c7b..dc5a0b3 100644
+index f354c7b06786c0383dc64200aa40bd673ac5f785..dc5a0b3b4951e84dedde938bd5daff084f905bab 100644
 --- a/ios/components/map-view/MLRNMapViewComponentView.mm
 +++ b/ios/components/map-view/MLRNMapViewComponentView.mm
 @@ -5,7 +5,7 @@
@@ -77,7 +100,7 @@ index f354c7b..dc5a0b3 100644
  #import <React/RCTConversions.h>
  #import "MLRNFollyConvert.h"
 diff --git a/ios/components/sources/geojson-source/MLRNGeoJSONSourceComponentView.mm b/ios/components/sources/geojson-source/MLRNGeoJSONSourceComponentView.mm
-index 7b4dbec..85501a0 100644
+index 7b4dbecf5b459212a468d7eb968a8502d678357b..85501a009ebad6ef8dbecb8ce62659fc38702f63 100644
 --- a/ios/components/sources/geojson-source/MLRNGeoJSONSourceComponentView.mm
 +++ b/ios/components/sources/geojson-source/MLRNGeoJSONSourceComponentView.mm
 @@ -5,7 +5,7 @@
@@ -90,7 +113,7 @@ index 7b4dbec..85501a0 100644
  #import <React/RCTConversions.h>
  #import "MLRNFollyConvert.h"
 diff --git a/ios/components/sources/image-source/MLRNImageSourceComponentView.mm b/ios/components/sources/image-source/MLRNImageSourceComponentView.mm
-index 5b24e30..320134f 100644
+index 5b24e307850c4f05c9c37f2f1fd4bf645dd9916d..320134ff615f602619ba17adc36159dab1d60aef 100644
 --- a/ios/components/sources/image-source/MLRNImageSourceComponentView.mm
 +++ b/ios/components/sources/image-source/MLRNImageSourceComponentView.mm
 @@ -5,7 +5,7 @@
@@ -103,7 +126,7 @@ index 5b24e30..320134f 100644
  #import <React/RCTConversions.h>
  #import "MLRNFollyConvert.h"
 diff --git a/ios/components/sources/tile-sources/raster-dem-source/MLRNRasterDEMSourceComponentView.mm b/ios/components/sources/tile-sources/raster-dem-source/MLRNRasterDEMSourceComponentView.mm
-index cfd539c..469b508 100644
+index cfd539c6062e00dcfcd340bbd270c8cc2142fd2f..469b508d3eb63463a18d6624f85a7baf7d6c3851 100644
 --- a/ios/components/sources/tile-sources/raster-dem-source/MLRNRasterDEMSourceComponentView.mm
 +++ b/ios/components/sources/tile-sources/raster-dem-source/MLRNRasterDEMSourceComponentView.mm
 @@ -5,7 +5,7 @@
@@ -116,7 +139,7 @@ index cfd539c..469b508 100644
  #import <MapLibre/MapLibre.h>
  #import <React/RCTConversions.h>
 diff --git a/ios/components/sources/tile-sources/raster-source/MLRNRasterSourceComponentView.mm b/ios/components/sources/tile-sources/raster-source/MLRNRasterSourceComponentView.mm
-index e43ae79..1f28d54 100644
+index e43ae7972c298a5f4fbc0fcd219f2a363cf5ba13..1f28d546d75d0a7c8c19f50ee133e22f53237d74 100644
 --- a/ios/components/sources/tile-sources/raster-source/MLRNRasterSourceComponentView.mm
 +++ b/ios/components/sources/tile-sources/raster-source/MLRNRasterSourceComponentView.mm
 @@ -5,7 +5,7 @@
@@ -129,7 +152,7 @@ index e43ae79..1f28d54 100644
  #import <MapLibre/MapLibre.h>
  #import <React/RCTConversions.h>
 diff --git a/ios/components/sources/tile-sources/vector-source/MLRNVectorSourceComponentView.mm b/ios/components/sources/tile-sources/vector-source/MLRNVectorSourceComponentView.mm
-index a1943ea..b6d2bbd 100644
+index a1943ea334ee8db36676ffb5e1d02947024e8829..b6d2bbd39497d23e35755f4bc82987b66d44ee7e 100644
 --- a/ios/components/sources/tile-sources/vector-source/MLRNVectorSourceComponentView.mm
 +++ b/ios/components/sources/tile-sources/vector-source/MLRNVectorSourceComponentView.mm
 @@ -5,7 +5,7 @@
