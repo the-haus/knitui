@@ -94,6 +94,36 @@ export class ExpoVideoController extends BaseVideoController {
 
   /** The last source loaded, for `retry()`. */
   private lastSource: VideoSource;
+  /**
+   * NATIVE: the `replace()` still swapping its source in, `null` when none is.
+   *
+   * The native players load the new asset BEFORE they swap the item (iOS
+   * `replaceAsync` awaits the asset, then replaces the `AVPlayerItem`), while
+   * `play()`, `replay()` and a seek act on the spot, on whatever item is in the
+   * player: the OLD one. In the shared session that is every handoff (activating
+   * a player replaces the source, applies its config, seeks to where it left off
+   * and plays, in one breath), so the incoming player used to start the PREVIOUS
+   * clip from 0, with its sound, in its own frame until the load landed, and its
+   * resume position was spent on the old item. While a swap is in flight those
+   * commands only record what was asked; {@link replace} applies them to the new
+   * item once the player has it. The web backend swaps `src` synchronously, so
+   * there is no old item to act on there.
+   */
+  private swap: object | null = null;
+  /** NATIVE: a seek asked for mid-swap, applied to the new item once it is in. */
+  private pendingSeek: number | null = null;
+  /**
+   * NATIVE: whether the view shows THIS source's own picture. Dropped when
+   * {@link replace} starts a swap and raised by the new item's first frame (the
+   * surface's `onFirstFrameRender`, see {@link notifyFirstFrame}) or by the clip
+   * moving past 0 once the swap has landed. Until then the view still holds the
+   * previous source's last frame (iOS keeps the old item up while the new asset
+   * loads; an Android `TextureView` keeps its last buffer), so the shared surface
+   * keeps itself transparent until then.
+   * Always `true` on web, where a source change clears the element.
+   */
+  private frameShown = true;
+  private readonly frameListeners = new Set<() => void>();
   /** WEB: the screen wake lock behind `keepAwake` (native players hold their own). */
   private readonly wakeLock = isWeb ? new ScreenWakeLock() : null;
   /**
@@ -306,6 +336,17 @@ export class ExpoVideoController extends BaseVideoController {
       },
     };
     bindExpoEvents(host, this.player, sub);
+    if (!isWeb) {
+      // The player ticking past 0 on the swapped-in item means a frame of it is
+      // up, whether or not the view reported one (see `frameShown`). From the
+      // player, not the snapshot: an optimistic seek moves `currentTime` too.
+      sub(
+        this.player.addListener("timeUpdate", ({ currentTime }) => {
+          if (this.swap || currentTime <= 0 || this._state.status !== "readyToPlay") return;
+          this.setFrameShown(true);
+        }),
+      );
+    }
     if (isWeb) this.offStallWatch = this.subscribe(() => this.syncStallWatch());
   }
 
@@ -410,6 +451,8 @@ export class ExpoVideoController extends BaseVideoController {
    * it, and a block is also the one case where the play intent has to be dropped.
    */
   private startPlayback(): void {
+    // Mid-swap the player still holds the old item: `replace()` starts the new one.
+    if (this.swap) return;
     const elements = (this.player as { _mountedVideos?: Set<HTMLVideoElement> })._mountedVideos;
     if (!isWeb || !elements) {
       this.player.play();
@@ -438,10 +481,23 @@ export class ExpoVideoController extends BaseVideoController {
       this.startPlayback();
       return;
     }
+    if (this.swap) {
+      // The new item starts from 0 anyway, once `replace()` has it in.
+      this.pendingSeek = null;
+      this.setState({ currentTime: 0, ended: false });
+      return;
+    }
     this.player.replay();
   }
 
   seekTo(seconds: number): void {
+    if (this.swap) {
+      // Not against the old item's duration, and not on the old item: held for
+      // the new one (`replace()` clamps and applies it).
+      this.pendingSeek = Math.max(0, seconds);
+      this.setState({ currentTime: this.pendingSeek });
+      return;
+    }
     const target = clampSeekTarget(seconds, this.player.duration);
     this.player.currentTime = target;
     this.setState({ currentTime: target });
@@ -475,6 +531,39 @@ export class ExpoVideoController extends BaseVideoController {
   protected override deriveEvents(prev: VideoControllerState, next: VideoControllerState): void {
     super.deriveEvents(prev, next);
     if (next.playing !== prev.playing) this.wakeLock?.setPlaying(next.playing);
+  }
+
+  /* first frame (native) ---------------------------------------------------- */
+
+  /**
+   * @internal NATIVE: whether the view shows the current source's own picture
+   * (see {@link frameShown}). Read by the shared surface to keep a stale frame of
+   * the previous source out of sight.
+   */
+  get showsFrame(): boolean {
+    return this.frameShown;
+  }
+
+  /** @internal Subscribe to {@link showsFrame} (a `useSyncExternalStore` source). */
+  subscribeFrame = (listener: () => void): (() => void) => {
+    this.frameListeners.add(listener);
+    return () => {
+      this.frameListeners.delete(listener);
+    };
+  };
+
+  /**
+   * @internal The surface's `onFirstFrameRender`: the view has drawn a frame of
+   * the item in the player. Mid-swap that item is the old one, so it is ignored.
+   */
+  notifyFirstFrame(): void {
+    if (!this.swap) this.setFrameShown(true);
+  }
+
+  private setFrameShown(shown: boolean): void {
+    if (this.frameShown === shown) return;
+    this.frameShown = shown;
+    for (const listener of this.frameListeners) listener();
   }
 
   private defaultBufferOptions: VideoPlayer["bufferOptions"] | null = null;
@@ -570,6 +659,14 @@ export class ExpoVideoController extends BaseVideoController {
 
   async replace(source: VideoSource): Promise<void> {
     this.lastSource = source;
+    // Before the state change, whose listeners may well call `play()` (on web there
+    // is no swap to wait for: the element takes the new `src` on the spot).
+    const swap = isWeb ? null : {};
+    if (swap) {
+      // A new token even for the same source: the newest call owns the swap.
+      this.swap = swap;
+      this.pendingSeek = null;
+    }
     this.setState({
       status: "loading",
       currentTime: 0,
@@ -578,7 +675,18 @@ export class ExpoVideoController extends BaseVideoController {
       ended: false,
       error: null,
     });
-    await this.loadAsync(source);
+    if (swap) {
+      this.setFrameShown(false);
+      await this.loadAsync(source);
+      // A newer `replace()` has taken over; it applies what was asked meanwhile.
+      if (this.swap !== swap) return;
+      this.swap = null;
+      const seek = this.pendingSeek;
+      this.pendingSeek = null;
+      if (seek !== null && this._state.status !== "error") this.seekTo(seek);
+    } else {
+      await this.loadAsync(source);
+    }
     // A play asked for while this source was still loading has been cut short by
     // the load itself: on web `video.play()` rejects ("interrupted by a new load
     // request") and nothing starts it again. That is every switch between two
@@ -626,6 +734,9 @@ export class ExpoVideoController extends BaseVideoController {
     for (const subscription of this.subscriptions) subscription.remove();
     this.subscriptions = [];
     this.view = null;
+    this.swap = null;
+    this.pendingSeek = null;
+    this.frameListeners.clear();
     // Drop the play intent with the controller, so a view attaching to a disposed
     // controller can't resurrect playback.
     this.wantsPlay = false;
