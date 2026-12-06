@@ -24,3 +24,152 @@ index 0ebbb7b..a483fa8 100644
  
  #import <React/RCTSurfaceTouchHandler.h>
  
+diff --git a/src/contexts/PortalManager.tsx b/src/contexts/PortalManager.tsx
+index 06da756..4f6596d 100644
+--- a/src/contexts/PortalManager.tsx
++++ b/src/contexts/PortalManager.tsx
+@@ -1,8 +1,8 @@
+ import {
+   createContext,
+   useContext,
+-  useReducer,
+-  useMemo,
++  useState,
++  useSyncExternalStore,
+   type ReactNode,
+ } from "react";
+ import {
+@@ -12,31 +12,63 @@ import {
+   type PortalState,
+ } from "../state/reducer";
+ 
+-const PortalManagerContext = createContext<
+-  { state: PortalState; dispatch: React.Dispatch<Action> } | undefined
+->(undefined);
++// The portal state lives in a store, not in context: a host registering (an
++// effect on every mount) would otherwise change the context above the whole
++// app, and React drops any server-rendered Suspense boundary that has not
++// hydrated yet when a context above it changes.
++type PortalStore = {
++  getState: () => PortalState;
++  subscribe: (listener: () => void) => () => void;
++  dispatch: React.Dispatch<Action>;
++};
++
++function createPortalStore(): PortalStore {
++  let state = initialState;
++  const listeners = new Set<() => void>();
++  return {
++    getState: () => state,
++    subscribe: (listener) => {
++      listeners.add(listener);
++      return () => listeners.delete(listener);
++    },
++    dispatch: (action) => {
++      const next = reducer(state, action);
++      if (next === state) return;
++      state = next;
++      listeners.forEach((listener) => listener());
++    },
++  };
++}
++
++const getInitialState = () => initialState;
++
++const PortalManagerContext = createContext<PortalStore | undefined>(undefined);
+ 
+ export const PortalManagerProvider = ({
+   children,
+ }: {
+   children: ReactNode;
+ }) => {
+-  const [state, dispatch] = useReducer(reducer, initialState);
+-  const context = useMemo(() => ({ state, dispatch }), [state, dispatch]);
++  const [store] = useState(createPortalStore);
+ 
+   return (
+-    <PortalManagerContext.Provider value={context}>
++    <PortalManagerContext.Provider value={store}>
+       {children}
+     </PortalManagerContext.Provider>
+   );
+ };
+ 
+ export const usePortalManagerContext = () => {
+-  const context = useContext(PortalManagerContext);
++  const store = useContext(PortalManagerContext);
+ 
+-  if (!context) {
++  if (!store) {
+     throw new Error("usePortalContext must be used within PortalProvider");
+   }
+ 
+-  return context;
++  const state = useSyncExternalStore(
++    store.subscribe,
++    store.getState,
++    getInitialState,
++  );
++  return { state, dispatch: store.dispatch };
+ };
+diff --git a/lib/module/contexts/PortalManager.js b/lib/module/contexts/PortalManager.js
+index 3920b6c..a4127c8 100644
+--- a/lib/module/contexts/PortalManager.js
++++ b/lib/module/contexts/PortalManager.js
+@@ -1,27 +1,44 @@
+ "use strict";
+ 
+-import { createContext, useContext, useReducer, useMemo } from "react";
++import { createContext, useContext, useState, useSyncExternalStore } from "react";
+ import { initialState, reducer } from "../state/reducer.js";
+ import { jsx as _jsx } from "react/jsx-runtime";
+ const PortalManagerContext = /*#__PURE__*/createContext(undefined);
++function createPortalStore() {
++  let state = initialState;
++  const listeners = new Set();
++  return {
++    getState: () => state,
++    subscribe: listener => {
++      listeners.add(listener);
++      return () => listeners.delete(listener);
++    },
++    dispatch: action => {
++      const next = reducer(state, action);
++      if (next === state) return;
++      state = next;
++      listeners.forEach(listener => listener());
++    }
++  };
++}
++const getInitialState = () => initialState;
+ export const PortalManagerProvider = ({
+   children
+ }) => {
+-  const [state, dispatch] = useReducer(reducer, initialState);
+-  const context = useMemo(() => ({
+-    state,
+-    dispatch
+-  }), [state, dispatch]);
++  const [store] = useState(createPortalStore);
+   return /*#__PURE__*/_jsx(PortalManagerContext.Provider, {
+-    value: context,
++    value: store,
+     children: children
+   });
+ };
+ export const usePortalManagerContext = () => {
+-  const context = useContext(PortalManagerContext);
+-  if (!context) {
++  const store = useContext(PortalManagerContext);
++  if (!store) {
+     throw new Error("usePortalContext must be used within PortalProvider");
+   }
+-  return context;
++  const state = useSyncExternalStore(store.subscribe, store.getState, getInitialState);
++  return {
++    state,
++    dispatch: store.dispatch
++  };
+ };
+-//# sourceMappingURL=PortalManager.js.map
+\ No newline at end of file
