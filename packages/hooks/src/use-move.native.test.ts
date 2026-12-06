@@ -27,7 +27,7 @@ function setup(handlers: UseMoveHandlers = {}) {
 }
 
 describe("useMove (native) axis lock", () => {
-  it("a drag across the track changes nothing and lets the scroll view take it", () => {
+  it("a horizontal slider ignores a vertical drag and lets the scroll view take it", () => {
     const { positions, events, props, at } = setup({ axis: "x" });
     props.onResponderGrant?.(at(200, 70));
     props.onResponderMove?.(at(202, 90));
@@ -55,6 +55,48 @@ describe("useMove (native) axis lock", () => {
     props.onResponderGrant?.(at(150, 70));
     props.onResponderRelease?.(at(151, 70));
     expect(positions.map((p) => p.x)).toEqual([0.25]);
+    expect(events).toEqual(["start", "end"]);
+  });
+
+  it("gives the touch up while it does not yet know the direction", () => {
+    const { positions, events, props, at } = setup({ axis: "x" });
+    props.onResponderGrant?.(at(200, 70));
+    props.onResponderMove?.(at(203, 72));
+    expect(props.onResponderTerminationRequest?.()).toBe(true);
+    // The scroll view took it: no scrub started, so none ends.
+    props.onResponderTerminate?.(at(203, 72));
+    expect(positions).toEqual([]);
+    expect(events).toEqual([]);
+  });
+
+  it("a vertical slider scrubs a vertical drag and ignores a horizontal one", () => {
+    const vertical = setup({ axis: "y" });
+    const { at } = vertical;
+    vertical.props.onResponderGrant?.(at(200, 60));
+    vertical.props.onResponderMove?.(at(201, 80));
+    expect(vertical.props.onResponderTerminationRequest?.()).toBe(false);
+    vertical.props.onResponderRelease?.(at(201, 90));
+    expect(vertical.positions.map((p) => p.y)).toEqual([0.75, 1]);
+    expect(vertical.events).toEqual(["start", "end"]);
+
+    const across = setup({ axis: "y" });
+    across.props.onResponderGrant?.(at(200, 60));
+    across.props.onResponderMove?.(at(240, 62));
+    expect(across.props.onResponderTerminationRequest?.()).toBe(true);
+    across.props.onResponderRelease?.(at(260, 62));
+    expect(across.positions).toEqual([]);
+    expect(across.events).toEqual([]);
+  });
+
+  it("starts each drag afresh after an ignored one", () => {
+    const { positions, events, props, at } = setup({ axis: "x" });
+    props.onResponderGrant?.(at(200, 70));
+    props.onResponderMove?.(at(201, 120));
+    props.onResponderRelease?.(at(201, 120));
+    props.onResponderGrant?.(at(200, 70));
+    props.onResponderMove?.(at(250, 71));
+    props.onResponderRelease?.(at(250, 71));
+    expect(positions.map((p) => p.x)).toEqual([0.75, 0.75]);
     expect(events).toEqual(["start", "end"]);
   });
 

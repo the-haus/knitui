@@ -1,5 +1,5 @@
 ---
-"@knitui/hooks": minor
+"@knitui/hooks": patch
 "@knitui/components": patch
 ---
 

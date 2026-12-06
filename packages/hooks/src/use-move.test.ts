@@ -3,7 +3,7 @@ import * as React from "react";
 import { act, render } from "@testing-library/react";
 
 import { useMove } from "./use-move";
-import type { MovePosition } from "./use-move.shared";
+import type { MovePosition, UseMoveHandlers } from "./use-move.shared";
 
 /**
  * Coverage for `useMove`'s web drag math, and specifically for the per-gesture
@@ -29,14 +29,14 @@ const RECT = { left: 100, top: 50, width: 200, height: 100 } as DOMRect;
  * consumer rendering `<div ref={ref} />`. Stubbing the measure inside the callback
  * ref keeps it in place for the same reason.
  */
-function setup(rect: DOMRect = RECT) {
+function setup(rect: DOMRect = RECT, handlers?: UseMoveHandlers) {
   let node: HTMLDivElement | null = null;
   let measures = 0;
   let current = rect;
   const positions: MovePosition[] = [];
 
   function Harness() {
-    const { ref } = useMove((p) => positions.push(p));
+    const { ref } = useMove((p) => positions.push(p), handlers);
     return React.createElement("div", {
       ref: (el: HTMLDivElement | null) => {
         (ref as unknown as React.MutableRefObject<unknown>).current = el;
@@ -93,6 +93,21 @@ describe("useMove (web)", () => {
     });
     // (200-100)/200 = 0.5, (100-50)/100 = 0.5
     expect(positions.at(-1)).toEqual({ x: 0.5, y: 0.5 });
+  });
+
+  it("ignores `axis` (a native-only lock): a drag across it still tracks both axes", () => {
+    const onScrubStart = jest.fn();
+    const { node, positions } = setup(RECT, { axis: "x", onScrubStart });
+
+    act(() => {
+      node().dispatchEvent(pointer("pointerdown", 150, 75));
+      window.dispatchEvent(pointer("pointermove", 152, 125));
+    });
+    expect(onScrubStart).toHaveBeenCalledTimes(1);
+    expect(positions).toEqual([
+      { x: 0.25, y: 0.25 },
+      { x: 0.26, y: 0.75 },
+    ]);
   });
 
   it("clamps to [0, 1] outside the element", () => {
