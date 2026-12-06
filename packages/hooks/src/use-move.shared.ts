@@ -22,6 +22,13 @@ export interface UseMoveHandlers {
   onScrubStart?: () => void;
   /** Called when a scrub gesture ends (pointer / touch up). */
   onScrubEnd?: () => void;
+  /**
+   * The one axis the value moves along (a slider's track). Native only: a drag
+   * that starts ACROSS it belongs to the scroll view around it, so it changes
+   * nothing, and a touch that never moves sets the value where it landed.
+   * Omit for a 2-D area (a colour field), which tracks every move at once.
+   */
+  axis?: "x" | "y";
 }
 
 /**
