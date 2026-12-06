@@ -755,6 +755,8 @@ const SliderComponent = styleable<SliderProps>(SliderRoot, function Slider(props
   }, []);
 
   const { ref: moveRef, rootProps } = useMove(onMove, {
+    // Along its track only: a drag across it scrolls the list it sits in.
+    axis: orientation === "vertical" ? "y" : "x",
     onScrubStart: () => setActive(true),
     onScrubEnd: () => {
       setActive(false);
@@ -1089,6 +1091,7 @@ const RangeSliderComponent = styleable<RangeSliderProps>(
     }, []);
 
     const { ref: moveRef, rootProps } = useMove(onMove, {
+      axis: orientation === "vertical" ? "y" : "x",
       onScrubStart: () => {
         activeThumb.current = null;
         setActive(true);

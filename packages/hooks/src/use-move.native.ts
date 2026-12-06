@@ -78,6 +78,14 @@ export function useMove(
       stateRef.current.onChange(positionFromPage(pageX, pageY));
     };
 
+    // An axis-locked drag (`handlers.axis`) holds its first moves until it
+    // knows which way it goes: along the track it scrubs, across it is a
+    // scroll that started on the slider, which then changes nothing and lets
+    // the scroll view take the touch. A list of sliders scrolled by a thumb
+    // used to nudge whichever one the thumb landed on.
+    const SLOP = 8;
+    const drag = { startX: 0, startY: 0, mode: "free" as "free" | "pending" | "along" | "across" };
+
     return {
       onLayout: () => {
         // Pre-resolve the window origin/size so the first touch maps correctly.
@@ -91,23 +99,61 @@ export function useMove(
       onStartShouldSetResponder: () => true,
       onMoveShouldSetResponder: () => true,
       // Keep the responder for the whole drag so moves outside still track and
-      // a parent ScrollView can never steal it mid-slide.
-      onResponderTerminationRequest: () => false,
+      // a parent ScrollView can never steal it mid-slide. An axis-locked drag
+      // that hasn't gone along its track yet gives it up.
+      onResponderTerminationRequest: () => drag.mode !== "free" && drag.mode !== "along",
       onResponderGrant: (event) => {
         // Capture coords before the async measure (the event may be recycled).
         const { pageX, pageY } = event.nativeEvent;
+        if (stateRef.current.handlers?.axis) {
+          drag.startX = pageX;
+          drag.startY = pageY;
+          drag.mode = "pending";
+          measureThen(() => {});
+          return;
+        }
+        drag.mode = "free";
         stateRef.current.handlers?.onScrubStart?.();
         // Re-measure on grant: the area may have moved (scroll, layout shift)
         // since `onLayout`, and a tap-to-set must land on the right value.
         measureThen(() => stateRef.current.onChange(positionFromPage(pageX, pageY)));
       },
-      onResponderMove: emit,
+      onResponderMove: (event) => {
+        if (drag.mode === "across") return;
+        if (drag.mode === "pending") {
+          const { pageX, pageY } = event.nativeEvent;
+          const dx = Math.abs(pageX - drag.startX);
+          const dy = Math.abs(pageY - drag.startY);
+          if (Math.max(dx, dy) < SLOP) return;
+          const alongX = stateRef.current.handlers?.axis === "x";
+          if (alongX ? dx < dy : dy < dx) {
+            drag.mode = "across";
+            return;
+          }
+          drag.mode = "along";
+          stateRef.current.handlers?.onScrubStart?.();
+        }
+        emit(event);
+      },
       onResponderRelease: (event) => {
+        const mode = drag.mode;
+        drag.mode = "free";
+        if (mode === "across") return;
+        if (mode === "pending") {
+          // A tap: set the value where the finger landed.
+          const { startX, startY } = drag;
+          stateRef.current.handlers?.onScrubStart?.();
+          stateRef.current.onChange(positionFromPage(startX, startY));
+          stateRef.current.handlers?.onScrubEnd?.();
+          return;
+        }
         emit(event);
         stateRef.current.handlers?.onScrubEnd?.();
       },
       onResponderTerminate: () => {
-        stateRef.current.handlers?.onScrubEnd?.();
+        const mode = drag.mode;
+        drag.mode = "free";
+        if (mode === "free" || mode === "along") stateRef.current.handlers?.onScrubEnd?.();
       },
     };
   }, []);
