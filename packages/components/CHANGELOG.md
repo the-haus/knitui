@@ -1,5 +1,17 @@
 # @knitui/components
 
+## 1.5.0
+
+### Patch Changes
+
+- cf1bbb5: `useMove` takes an `axis` handler option. On native, an axis-locked drag waits until it knows its direction: along the track it scrubs, across it changes nothing and gives the touch to the scroll view around it, and a touch that never moves sets the value where it landed. `Slider` and `RangeSlider` lock to their orientation, so scrolling a list of sliders no longer nudges the one the thumb lands on.
+- Updated dependencies [faa5422]
+- Updated dependencies [31a25b3]
+- Updated dependencies [cf1bbb5]
+  - @knitui/core@1.5.0
+  - @knitui/hooks@1.5.0
+  - @knitui/icons@1.5.0
+
 ## 1.4.0
 
 ### Minor Changes

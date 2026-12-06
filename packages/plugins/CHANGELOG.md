@@ -1,5 +1,12 @@
 # @knitui/plugins
 
+## 1.1.4
+
+### Patch Changes
+
+- Updated dependencies [faa5422]
+  - @knitui/core@1.5.0
+
 ## 1.1.3
 
 ### Patch Changes
