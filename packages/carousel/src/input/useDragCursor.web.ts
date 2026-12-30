@@ -1,5 +1,6 @@
 import * as React from "react";
 
+import { swallowDragClick } from "./swallowDragClick";
 import type { DragCursorParams } from "./useDragCursor";
 
 /** Pixels of pointer travel before a press counts as a drag — below it the
@@ -7,7 +8,8 @@ import type { DragCursorParams } from "./useDragCursor";
 const DRAG_THRESHOLD = 5;
 
 /**
- * The `grabbing` cursor for the transform-mode track on web.
+ * The mouse side of a pan-driven surface on web (the transform-mode track, a
+ * `SwipeDeck` card): the `grabbing` cursor, and no `click` after a drag.
  *
  * The drag itself is RNGH's `usePanGesture` (`useDragGesture`, shared with
  * native), which knows nothing about cursors — so a mouse user got no feedback
@@ -19,6 +21,10 @@ const DRAG_THRESHOLD = 5;
  * The move / release listeners sit on the DOCUMENT, not the host — a drag
  * routinely travels and ends outside the carousel, and a `pointerup` we never
  * heard would leave the cursor stuck on `grabbing`.
+ *
+ * The same travel decides that the release is not a press: the `click` the
+ * browser sends after it is swallowed (`swallowDragClick`), so letting go of a
+ * dragged slide never opens it.
  *
  * It also cancels the browser's native drag-and-drop (`dragstart`) inside the
  * frame. An `<img>` (or link) in a slide is draggable by default, so a mouse
@@ -53,6 +59,8 @@ export function useDragCursor({ hostRef, enabled }: DragCursorParams): void {
       if (!dragging) return;
       dragging = false;
       el.style.cursor = restoreCursor;
+      // A cancelled press gets no click.
+      if (e.type === "pointerup") swallowDragClick();
     };
 
     const onPointerDown = (e: PointerEvent) => {
