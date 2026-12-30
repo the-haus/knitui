@@ -2,7 +2,7 @@ import * as React from "react";
 
 import { Text } from "@knitui/components";
 
-import { Carousel } from "../index";
+import { Carousel, SwipeDeck } from "../index";
 import { render, screen } from "../test-utils";
 import type { CarouselProps } from "../types";
 
@@ -120,5 +120,95 @@ describe("useDragCursor (web)", () => {
     el.dispatchEvent(pointer("pointerdown"));
     document.dispatchEvent(pointer("pointermove", { clientX: 40 }));
     expect(el.style.cursor).toBe("");
+  });
+});
+
+/** A mouse click carries `detail` 1; Enter and assistive tech send 0. */
+const click = (detail = 1) => new MouseEvent("click", { bubbles: true, cancelable: true, detail });
+
+describe("a drag is never a press (web)", () => {
+  // jsdom has no pointer capture, which RNGH takes when a press starts on a
+  // slide itself.
+  const proto = HTMLElement.prototype as Partial<HTMLElement>;
+  beforeAll(() => {
+    proto.setPointerCapture = () => {};
+    proto.releasePointerCapture = () => {};
+    proto.hasPointerCapture = () => false;
+  });
+  afterAll(() => {
+    delete proto.setPointerCapture;
+    delete proto.releasePointerCapture;
+    delete proto.hasPointerCapture;
+  });
+
+  /** Press on slide 0, move `dx`, release; every event from the slide itself. */
+  function dragSlide(slide: HTMLElement, dx: number, release = "pointerup") {
+    slide.dispatchEvent(pointer("pointerdown"));
+    slide.dispatchEvent(pointer("pointermove", { clientX: dx }));
+    slide.dispatchEvent(pointer(release, { clientX: dx }));
+  }
+
+  function mountPressable() {
+    const onPress = jest.fn();
+    mount({
+      renderItem: ({ item }) => <a href="#slide" onClick={onPress}>{`slide-${item}`}</a>,
+    });
+    return { slide: screen.getByText("slide-0"), onPress };
+  }
+
+  it("swallows the click that follows a drag, link default included", () => {
+    const { slide, onPress } = mountPressable();
+    dragSlide(slide, -40);
+    const e = click();
+    slide.dispatchEvent(e);
+    expect(onPress).not.toHaveBeenCalled();
+    expect(e.defaultPrevented).toBe(true);
+
+    // That one only: the next press opens the slide.
+    dragSlide(slide, 0);
+    slide.dispatchEvent(click());
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a press that twitched under the threshold", () => {
+    const { slide, onPress } = mountPressable();
+    dragSlide(slide, 3);
+    slide.dispatchEvent(click());
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it("a drag that got no click never costs the next press", () => {
+    const { slide, onPress } = mountPressable();
+    dragSlide(slide, -40); // let go outside the window: no click
+    dragSlide(slide, 0);
+    slide.dispatchEvent(click());
+    dragSlide(slide, -40, "pointercancel");
+    slide.dispatchEvent(click());
+    expect(onPress).toHaveBeenCalledTimes(2);
+  });
+
+  it("lets a click without a pointer through (Enter, a screen reader)", () => {
+    const { slide, onPress } = mountPressable();
+    dragSlide(slide, -40);
+    slide.dispatchEvent(click(0));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it("holds for the top card of a SwipeDeck", () => {
+    const onPress = jest.fn();
+    render(
+      <SwipeDeck
+        data={[0, 1]}
+        style={{ width: 100, height: 100 }}
+        renderCard={(item) => <a href="#card" onClick={onPress}>{`card-${item}`}</a>}
+      />,
+    );
+    const card = screen.getByText("card-0");
+    dragSlide(card, 20);
+    card.dispatchEvent(click());
+    expect(onPress).not.toHaveBeenCalled();
+    dragSlide(card, 0);
+    card.dispatchEvent(click());
+    expect(onPress).toHaveBeenCalledTimes(1);
   });
 });

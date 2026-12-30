@@ -5,6 +5,7 @@ import { useSharedValue, withSpring } from "react-native-reanimated";
 import { Box } from "@knitui/components";
 
 import { useSharedValueListener } from "../hooks/useSharedValueListener";
+import { useDragCursor } from "../input/useDragCursor";
 import { type HostStyle, toHostStyle } from "../style";
 import { transformToCss } from "../view/transformToCss";
 import { DeckCardBox } from "./chrome";
@@ -76,6 +77,9 @@ export function SwipeCard(props: SwipeCardProps) {
     active: isTop && !disabled,
     onCommit,
   });
+
+  // Letting go of a dragged card swipes it or drops it back; never a press on it.
+  useDragCursor({ hostRef: cardRef, enabled: isTop && !disabled });
 
   React.useEffect(() => {
     if (!isTop) return undefined;
